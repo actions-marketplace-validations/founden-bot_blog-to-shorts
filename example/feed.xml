@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Blog to Shorts: sample feed</title>
+    <link>https://github.com/founden-bot/blog-to-shorts</link>
+    <description>One post to try the action on.</description>
+    <item>
+      <title>The clock with two minute hands</title>
+      <link>https://github.com/founden-bot/blog-to-shorts/tree/main/example</link>
+      <guid isPermaLink="false">blog-to-shorts-sample-1</guid>
+      <pubDate>Tue, 29 Dec 2026 15:00:00 GMT</pubDate>
+      <content:encoded><![CDATA[
+        <p>Above the old Corn Exchange in Bristol hangs a clock with two minute hands. It is not broken. One hand shows the time in London, the other the time in Bristol, and they are about ten minutes apart.</p>
+        <p>For most of history every town kept its own time. Noon was the moment the sun stood highest above your own church, and because Bristol lies west of London, its noon comes about ten minutes later. Nobody minded. A horse was too slow for anyone to notice.</p>
+        <p>Then came the railway. A timetable that is right in London and wrong in Bristol makes people miss their trains, so in 1840 the Great Western Railway began to run on London time at all of its stations. Other lines followed. For years, travellers in Bristol lived with two times at once, and the clock on the Corn Exchange was given its second minute hand so they could read both.</p>
+        <p>The city changed over to London time in 1852. The whole of Great Britain only made one time the law in 1880, forty years after the first trains had started to keep it.</p>
+        <p>The second hand is still there.</p>
+      ]]></content:encoded>
+    </item>
+  </channel>
+</rss>

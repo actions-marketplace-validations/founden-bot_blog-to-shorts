@@ -1,0 +1,44 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GENMAGIC_BASE_URL: http://127.0.0.1:8787
+    steps:
+      - uses: actions/checkout@v7
+      - name: Stand in for a blog, GenMagic and the remote
+        run: |
+          (node test/server.mjs > /dev/null 2>&1 &)
+          git clone -q --bare . "$RUNNER_TEMP/origin.git"
+          git remote set-url origin "$RUNNER_TEMP/origin.git"
+          for i in 1 2 3 4 5 6 7 8 9 10; do curl -sf http://127.0.0.1:8787/feed.xml > /dev/null && break; sleep 1; done
+      - id: price
+        uses: ./
+        with: { api-key: test, feed: "http://127.0.0.1:8787/feed.xml", estimate-only: "true" }
+      - id: first
+        uses: ./
+        with: { api-key: test, feed: "http://127.0.0.1:8787/feed.xml" }
+      - id: second
+        uses: ./
+        with: { api-key: test, feed: "http://127.0.0.1:8787/feed.xml" }
+      - name: One short, once, and remembered
+        env:
+          SAID: ${{ steps.price.outputs.count }} ${{ steps.first.outputs.count }} ${{ steps.second.outputs.count }}
+          TITLE: ${{ steps.first.outputs.title }}
+          FILE: ${{ steps.first.outputs.file }}
+          SHORTS: ${{ steps.first.outputs.shorts }}
+        run: |
+          test "$SAID" = "0 1 0"
+          test "$TITLE" = "A short | with a bar"
+          test "$(cat "$FILE")" = "film"
+          test "$(jq -r '.[0].cost_cents' <<< "$SHORTS")" = "138"
+          git --git-dir "$RUNNER_TEMP/origin.git" show main:shorts/.genmagic-feed.json | jq -e '.done | length == 2'

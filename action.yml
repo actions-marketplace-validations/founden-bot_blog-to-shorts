@@ -1,0 +1,97 @@
+name: Blog to Shorts
+description: Turn every new post of an RSS or Atom feed into a finished vertical video with a narrator, filmed scenes, captions and music.
+author: GenMagic
+branding:
+  icon: film
+  color: blue
+inputs:
+  api-key:
+    description: Your GenMagic API key, from a repository secret.
+    required: true
+  feed:
+    description: The address of an RSS or Atom feed.
+    required: true
+  seconds:
+    description: How long each short is, 10 to 90.
+    default: "30"
+  limit:
+    description: The most posts one run turns into shorts.
+    default: "1"
+  max-cents:
+    description: The most one short may cost, in cents. Above it nothing is filmed. Empty means no ceiling.
+    default: ""
+  language:
+    description: The language of the script, the voice and the captions, such as Spanish. Empty keeps the language of the post.
+    default: ""
+  resolution:
+    description: 720p, or 480p for less. The finished file has the same size either way.
+    default: ""
+  aspect:
+    description: "9:16, 1:1 or 16:9."
+    default: "9:16"
+  voice:
+    description: The narrator. Empty picks one that suits the post.
+    default: ""
+  music:
+    description: The music, or none. Empty picks one that suits the post.
+    default: ""
+  dir:
+    description: The folder for the videos and for the list of posts already filmed.
+    default: shorts
+  estimate-only:
+    description: true only shows what the newest posts would cost, and makes nothing.
+    default: "false"
+  remember:
+    description: true commits the list of posts already filmed, so the next run skips them. The job needs contents write permission for it.
+    default: "true"
+outputs:
+  shorts:
+    description: The shorts of this run as a JSON list. Each has post, link, title, url, file and cost_cents.
+    value: ${{ steps.make.outputs.shorts }}
+  count:
+    description: How many shorts this run made.
+    value: ${{ steps.make.outputs.count }}
+  url:
+    description: The address of the first short's MP4.
+    value: ${{ steps.make.outputs.url }}
+  file:
+    description: The path of the first short's MP4 in the workspace.
+    value: ${{ steps.make.outputs.file }}
+  title:
+    description: The title of the first short.
+    value: ${{ steps.make.outputs.title }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - id: make
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/make.mjs"
+      env:
+        GENMAGIC_API_KEY: ${{ inputs.api-key }}
+        IN_FEED: ${{ inputs.feed }}
+        IN_SECONDS: ${{ inputs.seconds }}
+        IN_LIMIT: ${{ inputs.limit }}
+        IN_MAX_CENTS: ${{ inputs.max-cents }}
+        IN_LANGUAGE: ${{ inputs.language }}
+        IN_RESOLUTION: ${{ inputs.resolution }}
+        IN_ASPECT: ${{ inputs.aspect }}
+        IN_VOICE: ${{ inputs.voice }}
+        IN_MUSIC: ${{ inputs.music }}
+        IN_DIR: ${{ inputs.dir }}
+        IN_ESTIMATE_ONLY: ${{ inputs.estimate-only }}
+    # Also after a run that stopped halfway: the posts it did film must not be filmed again.
+    - if: ${{ !cancelled() && inputs.remember == 'true' && inputs.estimate-only != 'true' }}
+      shell: bash
+      env:
+        IN_DIR: ${{ inputs.dir }}
+      run: |
+        [ -f "$IN_DIR/.genmagic-feed.json" ] || exit 0
+        git add -f -- "$IN_DIR/.genmagic-feed.json"
+        git diff --cached --quiet -- "$IN_DIR/.genmagic-feed.json" && exit 0
+        git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Remember the posts already made into shorts" -- "$IN_DIR/.genmagic-feed.json"
+        for try in 1 2 3; do git push && exit 0; git pull --rebase; done
+        echo "::error::The list of filmed posts could not be saved. Give the job 'permissions: contents: write', or the next run films these posts again."
+        exit 1
